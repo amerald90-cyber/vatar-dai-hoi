@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tạo Avatar Đại Hội</title>
+  
+  <!-- Bootstrap & Fonts -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Roboto:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+  
+  <style>
+    body { background-color: #eef2f7; font-family: 'Roboto', sans-serif; }
+    .container-fluid { max-width: 1400px; padding-top: 20px; }
+    
+    .card-control { border: none; border-radius: 10px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); background: #fff; height: 100%; }
+    .header-box { background: linear-gradient(to right, #0046b8, #0084ff); color: white; padding: 15px; border-radius: 10px 10px 0 0; text-align: center; font-weight: bold; text-transform: uppercase; }
+    
+    .group-label { font-size: 0.9rem; font-weight: 700; color: #d63384; text-transform: uppercase; margin-bottom: 12px; border-bottom: 1px solid #eee; padding-bottom: 5px; }
+    .label-sm { font-size: 0.85rem; font-weight: 600; color: #333; margin-bottom: 4px; display: block;}
+    
+    /* SLIDER */
+    input[type=range] { -webkit-appearance: none; width: 100%; height: 10px; background: #e0e0e0; border-radius: 5px; outline: none; margin-bottom: 15px; cursor: pointer; }
+    input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 24px; height: 24px; border-radius: 50%; background: #0066cc; box-shadow: 0 0 4px rgba(0,0,0,0.3); cursor: pointer; transition: transform 0.1s; }
+    input[type=range]::-webkit-slider-thumb:hover { transform: scale(1.2); background: #004499; }
+    
+    canvas { display: none; }
+    /* Ảnh preview to rõ */
+    #previewImg { width: 100%; border-radius: 8px; border: 2px solid #fff; box-shadow: 0 5px 20px rgba(0,0,0,0.15); display: block; margin: 0 auto; max-height: 85vh; object-fit: contain; }
+    
+    .btn-save { background-color: #d32f2f; color: white; font-weight: bold; padding: 12px; border-radius: 6px; width: 100%; border: none; margin-top: 15px; font-size: 1.1rem; }
+    .btn-save:hover { background-color: #b71c1c; color: white; }
+
+    #loading { position: fixed; top:0; left:0; width:100%; height:100%; background: rgba(255,255,255,0.95); z-index: 9999; display: flex; flex-direction: column; justify-content: center; align-items: center; }
+  </style>
+</head>
+<body>
+
+<div id="loading">
+  <div class="spinner-border text-primary" role="status"></div>
+  <p class="mt-2 fw-bold text-primary">Đang tải ảnh từ Google Drive...</p>
+</div>
+
+<div class="container-fluid mb-5">
+  <div class="row h-100">
+    <div class="col-lg-4 mb-4">
+      <div class="card-control">
+        <div class="header-box"><i class="bi bi-sliders"></i> Bảng Điều Khiển</div>
+        <div class="p-4 overflow-auto" style="max-height: 85vh;">
+          
+          <div class="mb-4">
+             <div class="group-label"><i class="bi bi-keyboard"></i> 1. Nhập thông tin</div>
+             <div class="mb-3">
+               <label class="label-sm">Ảnh Avatar:</label>
+               <input class="form-control" type="file" id="uploadAvatar" accept="image/*">
+             </div>
+             <div class="mb-2">
+               <input type="text" class="form-control" id="inpName" placeholder="Họ và tên">
+             </div>
+             <div class="mb-2">
+               <input type="text" class="form-control" id="inpUnit" placeholder="Chức vụ / Đơn vị">
+             </div>
+             <div class="mb-2">
+               <textarea class="form-control" id="inpMessage" rows="3" placeholder="Nhập thông điệp...">Em vô cùng ngưỡng mộ tinh thần nhiệt huyết...</textarea>
+             </div>
+          </div>
+
+          <div class="mb-4 bg-light p-3 rounded border">
+             <div class="group-label text-primary"><i class="bi bi-person-circle"></i> 2. Chỉnh Ảnh Avatar</div>
+             <label class="label-sm">Trái / Phải:</label><input type="range" id="avtX" min="-300" max="300" value="0">
+             <label class="label-sm">Lên / Xuống:</label><input type="range" id="avtY" min="-300" max="300" value="0">
+             <label class="label-sm">Phóng to / Thu nhỏ:</label><input type="range" id="avtScale" min="0.1" max="3.0" step="0.05" value="1.0">
+          </div>
+
+          <div class="mb-4 bg-light p-3 rounded border">
+             <div class="group-label text-danger"><i class="bi bi-card-text"></i> 3. Chỉnh Tên & Đơn vị</div>
+             <label class="label-sm">Vị trí Y (Lên / Xuống):</label><input type="range" id="textY" min="-200" max="200" value="0">
+          </div>
+
+          <div class="mb-3 bg-light p-3 rounded border">
+             <div class="group-label text-success"><i class="bi bi-chat-quote"></i> 4. Chỉnh Thông điệp</div>
+             <label class="label-sm">Vị trí (Lên / Xuống):</label><input type="range" id="msgY" min="-150" max="150" value="0">
+             <label class="label-sm">Cỡ chữ:</label><input type="range" id="msgSize" min="20" max="70" value="38">
+             <label class="label-sm">Độ rộng dòng:</label><input type="range" id="msgWidth" min="300" max="900" value="650">
+          </div>
+
+          <button onclick="downloadImage()" class="btn-save shadow">
+             <i class="bi bi-download"></i> TẢI ẢNH VỀ MÁY
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-8 text-center">
+       <h5 class="text-muted mb-2">Xem trước kết quả</h5>
+       <img id="previewImg" src="" alt="Đang chờ ảnh...">
+       <canvas id="myCanvas"></canvas>
+    </div>
+  </div>
+</div>
+
+<script>
+  // =================================================================
+  // ĐÂY LÀ ID ẢNH TRONG LINK GOOGLE DRIVE CỦA BẠN
+  // Link gốc: .../d/1APLCdKb6AgrdJBXc_BPgN4OGMehIzZ09/view...
+  // =================================================================
+  const DRIVE_ID = "1APLCdKb6AgrdJBXc_BPgN4OGMehIzZ09";
+  
+  // Dùng link lh3.googleusercontent.com để tải ảnh nhanh hơn và hỗ trợ Canvas tốt hơn
+  const BACKGROUND_URL = "https://lh3.googleusercontent.com/d/" + DRIVE_ID;
+
+  const BASE = {
+    avatar: { x: 290, y: 396 }, 
+    name:   { x: 290, y: 586, color: "#d60000", font: "bold 28px Roboto" },
+    unit:   { x: 290, y: 610, color: "#0046b8", font: "italic 22px Roboto" },
+    msg:    { x: 620, y: 300, color: "#002a5c", fontFace: "Dancing Script" } 
+  };
+
+  const canvas = document.getElementById('myCanvas');
+  const ctx = canvas.getContext('2d');
+  const previewImg = document.getElementById('previewImg');
+
+  let bgImage = new Image();
+  
+  // --- QUAN TRỌNG: Dòng này cho phép lưu ảnh từ nguồn bên ngoài ---
+  bgImage.crossOrigin = "Anonymous"; 
+  
+  let userAvatar = new Image();
+  let isAvatarLoaded = false;
+
+  bgImage.onload = () => {
+    canvas.width = bgImage.width;
+    canvas.height = bgImage.height;
+    drawCanvas();
+    document.getElementById('loading').style.display = 'none';
+  };
+  
+  bgImage.onerror = () => {
+    alert("Không tải được ảnh từ Google Drive. Có thể do mạng hoặc link ảnh bị chặn.");
+    document.getElementById('loading').style.display = 'none';
+  };
+  
+  // Bắt đầu tải ảnh
+  bgImage.src = BACKGROUND_URL;
+
+  function updateSliderFill(input) {
+    const min = parseFloat(input.min) || 0;
+    const max = parseFloat(input.max) || 100;
+    const val = parseFloat(input.value);
+    const percentage = ((val - min) / (max - min)) * 100;
+    input.style.background = `linear-gradient(to right, #0066cc ${percentage}%, #e0e0e0 ${percentage}%)`;
+  }
+
+  document.querySelectorAll('input[type=range]').forEach(input => {
+    updateSliderFill(input);
+    input.addEventListener('input', (e) => {
+      updateSliderFill(e.target);
+      drawCanvas();
+    });
+  });
+
+  document.getElementById('uploadAvatar').addEventListener('change', function(e) {
+    const file = e.target.files[0];
+    if(!file) return;
+    const reader = new FileReader();
+    reader.onload = function(event) {
+      userAvatar = new Image();
+      userAvatar.onload = () => { isAvatarLoaded = true; drawCanvas(); };
+      userAvatar.src = event.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+
+  document.querySelectorAll('input[type=text], textarea').forEach(el => {
+    el.addEventListener('input', drawCanvas);
+  });
+
+  function drawCanvas() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    
+    const avtX = parseInt(document.getElementById('avtX').value);
+    const avtY = parseInt(document.getElementById('avtY').value);
+    const scale = parseFloat(document.getElementById('avtScale').value);
+
+    // 1. Vẽ Avatar (Nằm dưới)
+    if (isAvatarLoaded) {
+      ctx.save();
+      const baseSize = 550; 
+      const ratio = Math.max(baseSize / userAvatar.width, baseSize / userAvatar.height) * scale;
+      const w = userAvatar.width * ratio;
+      const h = userAvatar.height * ratio;
+      ctx.drawImage(userAvatar, BASE.avatar.x + avtX - w/2, BASE.avatar.y + avtY - h/2, w, h);
+      ctx.restore();
+    } else {
+      ctx.fillStyle = "#e0e0e0";
+      ctx.beginPath();
+      ctx.arc(BASE.avatar.x, BASE.avatar.y, 180, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 2. Vẽ Nền từ Google Drive (Đè lên trên)
+    if (bgImage.complete && bgImage.naturalWidth !== 0) {
+        try {
+            ctx.drawImage(bgImage, 0, 0);
+        } catch (e) {
+            console.error("Lỗi vẽ ảnh nền:", e);
+        }
+    }
+
+    // 3. Vẽ Chữ
+    drawTextOverlay();
+
+    // Xuất preview
+    try {
+        previewImg.src = canvas.toDataURL('image/jpeg', 0.9);
+    } catch (e) {
+        console.warn("Lỗi bảo mật Canvas (CORS) - Nút tải ảnh có thể không hoạt động nếu Google chặn.");
+    }
+  }
+
+  function drawTextOverlay() {
+    const name = document.getElementById('inpName').value;
+    const unit = document.getElementById('inpUnit').value;
+    const msg = document.getElementById('inpMessage').value;
+    
+    const textY = parseInt(document.getElementById('textY').value);
+    const msgY = parseInt(document.getElementById('msgY').value);
+    const msgSize = parseInt(document.getElementById('msgSize').value);
+    const msgWidth = parseInt(document.getElementById('msgWidth').value);
+
+    ctx.textAlign = "center";
+    ctx.fillStyle = BASE.name.color; ctx.font = BASE.name.font; 
+    ctx.fillText(name.toUpperCase(), BASE.name.x, BASE.name.y + textY);
+
+    ctx.fillStyle = BASE.unit.color; ctx.font = BASE.unit.font;
+    ctx.fillText(unit, BASE.unit.x, BASE.unit.y + textY);
+
+    ctx.textAlign = "left"; ctx.fillStyle = BASE.msg.color; ctx.font = `${msgSize}px "${BASE.msg.fontFace}"`; 
+    wrapText(ctx, msg, BASE.msg.x, BASE.msg.y + msgY, msgWidth, msgSize * 1.5);
+  }
+
+  function wrapText(context, text, x, y, maxWidth, lineHeight) {
+    var words = text.split(' ');
+    var line = '';
+    for(var n = 0; n < words.length; n++) {
+      var testLine = line + words[n] + ' ';
+      var metrics = context.measureText(testLine);
+      if (metrics.width > maxWidth && n > 0) {
+        context.fillText(line, x, y);
+        line = words[n] + ' ';
+        y += lineHeight;
+      } else { line = testLine; }
+    }
+    context.fillText(line, x, y);
+  }
+
+  function downloadImage() {
+    try {
+        const link = document.createElement('a');
+        link.download = 'Avatar-Dai-Hoi.jpg';
+        link.href = canvas.toDataURL('image/jpeg', 1.0);
+        link.click();
+    } catch (e) {
+        alert("Lỗi: Trình duyệt chặn tải ảnh do bảo mật Google Drive.\nHãy chụp màn hình hoặc sử dụng trình duyệt khác.");
+    }
+  }
+</script>
+
+</body>
+</html>
